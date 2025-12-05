@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Магазин Товарів — JS</title>
+
+  <style>
+    :root{--bg:#fafafa;--card:#fff;--muted:#666;--accent:#6ca0ff}
+    body{font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);margin:0;padding:20px;color:#111}
+    .wrap{max-width:980px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:18px}
+    header{display:flex;align-items:center;gap:12px}
+    header h1{margin:0;font-size:22px}
+    .card{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(10,10,10,0.05)}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    nav button{background:transparent;border:1px solid #ddd;padding:6px 12px;border-radius:8px;cursor:pointer}
+    section{display:none}
+    section.active{display:block}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    input, select, textarea{padding:8px;border:1px solid #ddd;border-radius:6px;width:100%}
+    .btn{background:var(--accent);color:white;padding:8px 14px;border:none;border-radius:8px;cursor:pointer}
+    .product{display:flex;gap:12px;border:1px solid #eee;border-radius:8px;padding:10px;align-items:center}
+    .product img{width:80px;height:80px;object-fit:cover;border-radius:6px;border:1px solid #ddd}
+    ul.cart{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+    .cart-item{padding:10px;border:1px solid #eee;border-radius:8px;background:white}
+    .result{padding:10px;background:#ebfff0;border:1px solid #c8f4d2;border-radius:8px;margin-top:12px}
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Магазин товарів (JS)</h1>
+  </header>
+
+  <nav class="card">
+    <button data-show="shop">Купити товар</button>
+    <button data-show="cart">Корзина</button>
+    <button data-show="confirm">Підтвердження</button>
+  </nav>
+
+  <!-- ------------------------ 1. SHOP --------------------------- -->
+  <section id="shop" class="card active">
+    <h2>Вибір товару</h2>
+    <p class="muted">Оберіть товар, кількість і додайте в корзину.</p>
+
+    <div id="productList"></div>
+  </section>
+
+  <!-- ------------------------ 2. CART --------------------------- -->
+  <section id="cart" class="card">
+    <h2>Корзина</h2>
+    <ul class="cart" id="cartList"></ul>
+
+    <h3>Оформити замовлення</h3>
+
+    <form id="orderForm">
+      <label>Ім'я: <input type="text" id="buyerName" required></label>
+      <label>Адреса доставки: <input type="text" id="address" required></label>
+      <label>Дата доставки: <input type="date" id="delDate" required></label>
+      <label>Коментар: <textarea id="comment"></textarea></label>
+
+      <button class="btn" type="submit">Підтвердити</button>
+    </form>
+  </section>
+
+  <!-- ------------------------ 3. CONFIRM ------------------------ -->
+  <section id="confirm" class="card">
+    <h2>Підтвердження</h2>
+    <div id="confirmOut"></div>
+  </section>
+
+</div>
+
+<script>
+  // ----------------------------------------------------------
+  // Переключення секцій
+  // ----------------------------------------------------------
+  document.querySelectorAll("nav button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+      document.getElementById(btn.dataset.show).classList.add("active");
+    });
+  });
+
+  // ----------------------------------------------------------
+  // Дані товарів
+  // ----------------------------------------------------------
+  const products = [
+    { name:"Клавіатура RGB", price:900, img:"https://m.media-amazon.com/images/I/71kr3WAj1FL.jpg" },
+    { name:"Мишка Logitech", price:700, img:"https://m.media-amazon.com/images/I/61mpMH5TzkL.jpg" },
+    { name:"Навушники JBL", price:1100, img:"https://m.media-amazon.com/images/I/71y6LlQwY-L.jpg" }
+  ];
+
+  const productList = document.getElementById("productList");
+  const cartList = document.getElementById("cartList");
+  const cart = [];
+
+  // ----------------------------------------------------------
+  // Відмалювати список товарів
+  // ----------------------------------------------------------
+  function renderProducts() {
+    productList.innerHTML = "";
+
+    products.forEach((p, i) => {
+      const div = document.createElement("div");
+      div.className = "product";
+      div.innerHTML = `
+        <img src="${p.img}">
+        <div style="flex:1">
+          <strong>${p.name}</strong><br>
+          <small>Ціна: ${p.price} грн</small>
+        </div>
+
+        <input type="number" id="qty-${i}" value="1" min="1" style="width:70px">
+        <button class="btn" onclick="addToCart(${i})">+</button>
+      `;
+      productList.appendChild(div);
+    });
+  }
+  renderProducts();
+
+  // ----------------------------------------------------------
+  // Додати у корзину
+  // ----------------------------------------------------------
+  function addToCart(i) {
+    const qty = parseInt(document.getElementById(`qty-${i}`).value);
+    if (qty <= 0) return;
+
+    cart.push({
+      name: products[i].name,
+      price: products[i].price,
+      qty
+    });
+
+    alert("Додано у корзину!");
+    renderCart();
+  }
+
+  // ----------------------------------------------------------
+  // Відмалювати корзину
+  // ----------------------------------------------------------
+  function renderCart() {
+    cartList.innerHTML = "";
+
+    if (cart.length === 0) {
+      cartList.innerHTML = "<li>Корзина порожня</li>";
+      return;
+    }
+
+    cart.forEach(item => {
+      const li = document.createElement("li");
+      li.className = "cart-item";
+      li.innerHTML = `
+        ${item.name} — ${item.qty} шт.  
+        <br><strong>${item.qty * item.price} грн</strong>
+      `;
+      cartList.appendChild(li);
+    });
+  }
+
+  // ----------------------------------------------------------
+  // Обробка замовлення
+  // ----------------------------------------------------------
+  const orderForm = document.getElementById("orderForm");
+  orderForm.addEventListener("submit", e => {
+    e.preventDefault();
+
+    if (cart.length === 0) {
+      alert("Корзина порожня!");
+      return;
+    }
+
+    const name = buyerName.value.trim();
+    const addr = address.value.trim();
+    const date = delDate.value;
+    const com = comment.value.trim();
+
+    let total = 0;
+    cart.forEach(i => total += i.qty * i.price);
+
+    document.getElementById("confirmOut").innerHTML = `
+      <div class="result">
+        <strong>${name}</strong>, дякуємо за замовлення!<br><br>
+        Загальна сума: <strong>${total} грн</strong><br>
+        Доставимо: <strong>${formatDate(date)}</strong><br>
+        За адресою: ${addr}<br><br>
+        ${com ? "Коментар: " + com : ""}
+      </div>
+    `;
+
+    // Очистити корзину
+    cart.length = 0;
+    renderCart();
+
+    // Перехід на підтвердження
+    document.getElementById("cart").classList.remove("active");
+    document.getElementById("confirm").classList.add("active");
+  });
+
+  // ----------------------------------------------------------
+  // Форматування дати
+  // ----------------------------------------------------------
+  function formatDate(d) {
+    const p = d.split("-");
+    return `${p[2]}.${p[1]}.${p[0]}`;
+  }
+</script>
+
+</body>
+</html>
